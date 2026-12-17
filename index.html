@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cricket Speed Tracker</title>
+<meta name="description" content="Measure cricket bowling speed with your phone camera. Private, on-device, no sign-up.">
+<meta name="theme-color" content="#2f6b3f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f3f1ea;--card:#fff;--ink:#1c2a1f;--mut:#5d6b60;--line:#d9d6c8;--seam:#b3261e;--pitch:#2f6b3f;--on:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101a13;--card:#18261c;--ink:#eef2e8;--mut:#9fb0a3;--line:#2c4032;--seam:#ff6b5e;--pitch:#6fcf8a;--on:#101a13}}
+:root[data-theme="dark"]{--bg:#101a13;--card:#18261c;--ink:#eef2e8;--mut:#9fb0a3;--line:#2c4032;--seam:#ff6b5e;--pitch:#6fcf8a;--on:#101a13}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,system-ui,sans-serif}
+main{max-width:560px;margin:0 auto;padding:20px 16px 40px}
+h1,h2,.big{font-family:system-ui,-apple-system,'Segoe UI',Roboto,Georgia,sans-serif;letter-spacing:-.02em}
+h1{font-size:2.3rem;line-height:1.05;margin:8px 0 6px;font-weight:800}
+h2{font-size:1.4rem;margin:0 0 8px}
+p{margin:0 0 10px;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
+button,.btn{font:600 1rem system-ui,sans-serif;border:1.5px solid var(--ink);background:transparent;color:var(--ink);border-radius:10px;padding:12px 14px;min-height:46px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button.p,.btn.p{background:var(--seam);border-color:var(--seam);color:#fff}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,.btn:focus-within,input:focus-visible,select:focus-visible{outline:3px solid var(--pitch);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.row>*{flex:1 1 auto}
+.pick{width:100%;text-align:left;display:block;padding:18px;margin:10px 0;border-radius:14px;border:1.5px solid var(--ink);background:var(--card)}
+.pick b{font:700 1.3rem system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;display:block}
+.pick span{color:var(--mut);font-weight:400;font-size:.95rem}
+label{font-size:.9rem;color:var(--mut);display:block;margin-bottom:4px}
+input[type=number],select{width:100%;font:inherit;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+input[type=range]{width:100%;accent-color:var(--seam)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#box{position:relative;background:#000;border-radius:12px;overflow:hidden;aspect-ratio:16/9;width:100%;touch-action:manipulation}
+#v,#o{position:absolute;inset:0;width:100%;height:100%}
+#o{cursor:crosshair}
+.seg{display:flex;border:1.5px solid var(--ink);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;flex:1}
+.seg button.on{background:var(--ink);color:var(--bg)}
+#st{font-size:.95rem;min-height:1.5em;color:var(--mut)}
+.big{font-size:4.6rem;line-height:1;font-weight:800;color:var(--seam);margin:4px 0}
+.unit{font:600 1.2rem system-ui,sans-serif;color:var(--ink)}
+.warn{color:var(--seam);font-weight:600}
+ul.pv{padding-left:18px;margin:0;color:var(--mut);font-size:.93rem}
+[data-m=live] .f,[data-m=file] .l{display:none!important}
+.hide{display:none!important}
+.pitchline{height:6px;border-radius:3px;background:repeating-linear-gradient(90deg,var(--pitch) 0 14px,transparent 14px 22px);margin:14px 0 0}
+</style>
+</head>
+<body>
+<main>
+<section id="home">
+  <div class="pitchline"></div>
+  <h1>Cricket Speed Tracker</h1>
+  <p>Measure how fast a ball is bowled with your phone camera. No sign-up, no uploads, nothing saved.</p>
+  <button class="pick" id="goLive"><b>Live bowling test</b><span>Point the camera at the pitch and bowl. Speed appears right after the ball crosses.</span></button>
+  <button class="pick" id="goFile"><b>Analyse a video</b><span>Pick a bowling clip from your phone. It stays on your device.</span></button>
+  <div class="card">
+    <h2>Pitch distance</h2>
+    <input id="dist" type="hidden" value="17.7"><input id="unit" type="hidden" value="kmh">
+    <p id="dv" style="color:var(--ink);font-weight:600;margin:0">Distance in use: 17.7 m</p>
+    <div style="margin-top:10px"><label for="pre">Standard distances</label><select id="pre"><option value="" hidden>Measured distance</option><option value="17.7">Release point to batter’s stumps (17.7 m)</option><option value="20.12">Stumps to stumps (20.12 m)</option><option value="17.68">Popping crease to popping crease (17.68 m)</option></select></div>
+    <div class="row"><button id="gpsB">Measure by walking (GPS)</button><button id="paceB">Measure by steps</button></div>
+    <div id="meas" class="hide"></div>
+    <p style="margin-top:6px;font-size:.9rem">A tape measure or a standard distance is most accurate. GPS is rough over short distances.</p>
+  </div>
+  <div class="card">
+    <h2>Privacy</h2>
+    <ul class="pv"><li>No accounts, profiles or history</li><li>Video is analysed on this device and never sent anywhere</li><li>Live mode doesn’t record. It only compares frames as they pass</li><li>Results and video are cleared when you leave or reset</li></ul>
+  </div>
+</section>
+
+<section id="stage" class="hide" data-m="live">
+  <div class="row" style="align-items:center"><button id="back">Back</button><h2 id="ttl" style="margin:0;flex:3"></h2></div>
+  <div id="box"><video id="v" playsinline muted></video><canvas id="o"></canvas></div>
+  <div class="card">
+    <label>Tap the picture to place a zone</label>
+    <div class="seg" id="seg"><button data-z="A" class="on">Release zone</button><button data-z="B">Batter zone</button></div>
+    <label for="sens" style="margin-top:12px">Sensitivity</label>
+    <input id="sens" type="range" min="1" max="12" value="5">
+    <p style="font-size:.88rem;margin:6px 0 0">Place the release zone where the ball leaves the hand, and the batter zone near the stumps. Film from the side with a steady phone.</p>
+  </div>
+  <div class="l">
+    <div class="row"><button id="cam" class="p">Start camera</button><button id="arm" disabled>Arm and bowl</button></div>
+  </div>
+  <div class="f">
+    <div class="row"><label class="btn p" style="margin:0">Choose video<input id="file" type="file" accept="video/*" hidden></label><button id="auto" disabled>Auto-scan</button></div>
+    <div class="card" id="man">
+      <h2>Manual frame marking</h2>
+      <input id="seek" type="range" min="0" max="1" step="0.001" value="0" aria-label="Video position">
+      <div class="row"><button id="m5">−5</button><button id="m1">−1</button><button id="p1">+1</button><button id="p5">+5</button></div>
+      <div class="g2"><button id="mkR">Mark release</button><button id="mkA">Mark arrival</button></div>
+      <div style="margin-top:10px"><label for="fps">Video frame rate</label><select id="fps"><option>24</option><option selected>30</option><option>60</option><option>120</option><option>240</option></select></div>
+    </div>
+  </div>
+  <div id="st" role="status" aria-live="polite"></div>
+  <div class="card hide" id="res" aria-live="polite">
+    <div class="big"><span id="sp">0</span> <span class="unit" id="su"></span></div>
+    <div id="det"></div>
+    <div class="row"><button id="again" class="p">Measure again</button><button id="clear">Clear everything</button></div>
+  </div>
+  <p style="font-size:.85rem">Accuracy depends on camera frame rate. A 30 fps phone can be off by several km/h; use 60 fps or higher when you can.</p>
+</section>
+</main>
+<script>
+const $=s=>document.querySelector(s),V=$('#v'),O=$('#o'),ox=O.getContext('2d');
+const C=document.createElement('canvas');C.width=128;C.height=72;
+const cx=C.getContext('2d',{willReadFrequently:true});
+let mode,stream=null,url=null,stop=null,place='A',marks={},Z={A:{x:.2,y:.5},B:{x:.8,y:.5}};
+const ZW=.14,ZH=.3,LBL={A:'Release',B:'Batter'};
+const dist=()=>Math.max(1,+$('#dist').value||17.7);
+const fmt=(ms)=>{const u=$('#unit').value;return u==='kmh'?[ms*3.6,'km/h']:u==='mph'?[ms*2.23694,'mph']:[ms,'m/s']};
+function setSt(t){$('#st').textContent=t}
+function sizeCanvas(){const r=$('#box').getBoundingClientRect();O.width=r.width*devicePixelRatio;O.height=r.height*devicePixelRatio;draw()}
+function draw(hit){const w=O.width,h=O.height;ox.clearRect(0,0,w,h);ox.lineWidth=3*devicePixelRatio;ox.font=`600 ${13*devicePixelRatio}px system-ui,sans-serif`;
+ for(const k of['A','B']){const z=Z[k],x=(z.x-ZW/2)*w,y=(z.y-ZH/2)*h;ox.strokeStyle=(hit&&hit[k])?'#ffd400':k==='A'?'#ff6b5e':'#6fcf8a';ox.strokeRect(x,y,ZW*w,ZH*h);ox.fillStyle=ox.strokeStyle;ox.fillText(LBL[k],x+4,y-6*devicePixelRatio)}}
+function go(m){mode=m;$('#home').classList.add('hide');$('#stage').classList.remove('hide');$('#stage').dataset.m=m;
+ $('#ttl').textContent=m==='live'?'Live bowling test':'Analyse a video';reset(true);setSt(m==='live'?'Start the camera, place both zones, then arm.':'Choose a video, place both zones, then auto-scan or mark frames.');
+ requestAnimationFrame(sizeCanvas)}
+function reset(keepZones){if(stop){stop();stop=null}
+ if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+ V.pause();V.srcObject=null;V.removeAttribute('src');V.load();if(url){URL.revokeObjectURL(url);url=null}
+ marks={};$('#res').classList.add('hide');$('#arm').disabled=true;$('#auto').disabled=true;$('#file').value='';$('#seek').value=0;
+ $('#cam').textContent='Start camera';
+ if(!keepZones){Z={A:{x:.2,y:.5},B:{x:.8,y:.5}}}draw()}
+function home(){reset();$('#stage').classList.add('hide');$('#home').classList.remove('hide');setSt('')}
+function fit(){if(V.videoWidth){$('#box').style.aspectRatio=V.videoWidth+'/'+V.videoHeight;requestAnimationFrame(sizeCanvas)}}
+V.addEventListener('loadedmetadata',()=>{fit();if(mode==='file'){$('#seek').max=V.duration;$('#auto').disabled=false;V.pause();setSt('Video loaded. Place the zones, then auto-scan.')}});
+O.addEventListener('click',e=>{const r=O.getBoundingClientRect();Z[place]={x:Math.min(.93,Math.max(.07,(e.clientX-r.left)/r.width)),y:Math.min(.85,Math.max(.15,(e.clientY-r.top)/r.height))};draw()});
+$('#seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;place=b.dataset.z;document.querySelectorAll('#seg button').forEach(x=>x.classList.toggle('on',x===b))});
+addEventListener('resize',sizeCanvas);
+
+function zd(d,p,z){const x0=Math.max(0,Math.round((z.x-ZW/2)*128)),x1=Math.min(128,Math.round((z.x+ZW/2)*128)),y0=Math.max(0,Math.round((z.y-ZH/2)*72)),y1=Math.min(72,Math.round((z.y+ZH/2)*72));let n=0,t=0;
+ for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=(y*128+x)*4;t++;if(Math.abs(d[i]-p[i])+Math.abs(d[i+1]-p[i+1])+Math.abs(d[i+2]-p[i+2])>60)n++}
+ return t?n/t*100:0}
+function med(a){const s=[...a].sort((x,y)=>x-y);return s[s.length>>1]}
+function scan(live){let prev=null,st=0,tA=0,ts=[],run=true,last=-1,warm=0;const rv='requestVideoFrameCallback' in V;
+ const next=()=>run&&(rv?V.requestVideoFrameCallback(f):requestAnimationFrame(f));
+ function f(now,m){if(!run)return;let t;
+  if(live)t=(m&&m.captureTime?m.captureTime:now)/1000;else t=(m&&m.mediaTime!=null)?m.mediaTime:V.currentTime;
+  if(t===last){next();return}last=t;ts.push(t);if(ts.length>40)ts.shift();
+  cx.drawImage(V,0,0,128,72);const d=cx.getImageData(0,0,128,72).data;
+  if(prev&&++warm>4){const th=+$('#sens').value*.6,a=zd(d,prev,Z.A),b=zd(d,prev,Z.B);draw({A:a>th,B:b>th});
+   if(st===0&&a>th){st=1;tA=t;setSt('Release seen. Waiting for the batter zone…')}
+   else if(st===1){if(b>th&&t-tA>=.02){run=false;fin(t-tA,ts);return}if(t-tA>2.5){st=0;setSt(live?'Armed. Bowl now.':'Scanning…')}}}
+  prev=new Uint8ClampedArray(d);next()}
+ function fin(dt,ts){const dd=[];for(let i=1;i<ts.length;i++)if(ts[i]>ts[i-1])dd.push(ts[i]-ts[i-1]);const fps=dd.length?1/med(dd):30;V.pause();show(dt,fps);stop=null}
+ next();
+ return()=>{run=false}}
+function show(dt,fps){const ms=dist()/dt,[v,u]=fmt(ms),fr=1/fps,err=ms*Math.min(1,fr/dt),[e]=fmt(err),kmh=ms*3.6;
+ $('#sp').textContent=v.toFixed(1);$('#su').textContent=u;
+ let h=`<p>Travel time ${(dt*1000).toFixed(0)} ms over ${dist()} m. Estimated frame rate ${fps.toFixed(0)} fps, so about ±${e.toFixed(1)} ${u}.</p>`;
+ if(kmh<30||kmh>170)h+=`<p class="warn">This looks unusual for a bowled ball. Check the zone positions, the distance and the frame rate.</p>`;
+ $('#det').innerHTML=h;$('#res').classList.remove('hide');$('#res').scrollIntoView({behavior:'smooth',block:'nearest'});setSt('Done.')}
+
+$('#cam').onclick=async()=>{try{
+  if(stream)return;
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},frameRate:{ideal:60}},audio:false});
+  V.srcObject=stream;await V.play();fit();const s=stream.getVideoTracks()[0].getSettings();
+  $('#arm').disabled=false;$('#cam').textContent='Camera on';setSt(`Camera running${s.frameRate?' at '+Math.round(s.frameRate)+' fps':''}. Place zones, then arm.`)
+ }catch(e){setSt('Camera unavailable. Allow camera access in your browser, or use Analyse a video instead.')}};
+$('#arm').onclick=()=>{if(stop)stop();$('#res').classList.add('hide');setSt('Armed. Bowl now.');stop=scan(true)};
+$('#file').onchange=e=>{const f=e.target.files[0];if(!f)return;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);V.srcObject=null;V.src=url;marks={};$('#res').classList.add('hide');$('#cam').textContent='Start camera'};
+$('#auto').onclick=()=>{if(stop)stop();$('#res').classList.add('hide');V.currentTime=0;V.playbackRate=.5;V.onended=()=>{if(stop){stop();stop=null;setSt('No delivery detected. Adjust the zones or sensitivity, or mark frames manually.')}};
+ setSt('Scanning…');stop=scan(false);V.play()};
+const fps=()=>+$('#fps').value;
+const step=n=>{V.pause();V.currentTime=Math.min(V.duration||0,Math.max(0,V.currentTime+n/fps()))};
+$('#m1').onclick=()=>step(-1);$('#p1').onclick=()=>step(1);$('#m5').onclick=()=>step(-5);$('#p5').onclick=()=>step(5);
+$('#seek').oninput=e=>{V.pause();V.currentTime=+e.target.value};
+V.addEventListener('timeupdate',()=>{if(mode==='file')$('#seek').value=V.currentTime});
+function mark(k,l){marks[k]=V.currentTime;setSt(`${l} marked at ${V.currentTime.toFixed(3)} s.`);if(marks.R!=null&&marks.A!=null){const dt=marks.A-marks.R;if(dt>0)show(dt,fps());else setSt('Arrival must come after release. Mark again.')}}
+$('#mkR').onclick=()=>mark('R','Release');$('#mkA').onclick=()=>mark('A','Arrival');
+const upd=()=>{$('#dv').textContent='Distance in use: '+(+(+$('#dist').value).toFixed(2))+' m'};
+$('#pre').onchange=e=>{if(e.target.value){$('#dist').value=e.target.value;upd()}};
+const M=$('#meas');let gid=null,g0=null,gl=null;
+function useD(d){if(!(d>0))return;$('#dist').value=d.toFixed(2);$('#pre').value='';upd();M.classList.add('hide');M.innerHTML=''}
+function stopGps(){if(gid!=null&&navigator.geolocation)navigator.geolocation.clearWatch(gid);gid=null;g0=gl=null}
+const hav=(a,b)=>{const r=Math.PI/180,dl=(b.latitude-a.latitude)*r,dn=(b.longitude-a.longitude)*r,x=Math.sin(dl/2)**2+Math.cos(a.latitude*r)*Math.cos(b.latitude*r)*Math.sin(dn/2)**2;return 12742000*Math.asin(Math.sqrt(x))};
+$('#gpsB').onclick=()=>{stopGps();M.classList.remove('hide');
+ if(!navigator.geolocation){M.innerHTML='<p class="warn">Location isn’t available here. Use steps or a standard distance.</p>';return}
+ M.innerHTML='<div class="card"><p id="gi">Waiting for GPS…</p><div class="row"><button id="gs" disabled>Start at bowling crease</button><button id="ge" disabled>Stop at batting crease</button></div><div id="gr"></div></div>';
+ gid=navigator.geolocation.watchPosition(p=>{gl=p.coords;$('#gi').textContent='GPS accuracy ±'+gl.accuracy.toFixed(0)+' m. Wait for ±3 m or better.';$('#gs').disabled=false;$('#ge').disabled=!g0},()=>{$('#gi').textContent='Location unavailable. Allow location access, or use steps or a standard distance.'},{enableHighAccuracy:true,maximumAge:0});
+ $('#gs').onclick=()=>{g0=gl;$('#ge').disabled=false;$('#gr').textContent='Start saved. Walk straight to the batting crease, then tap Stop.'};
+ $('#ge').onclick=()=>{if(!g0||!gl)return;const d=hav(g0,gl),e=Math.hypot(g0.accuracy,gl.accuracy);
+  $('#gr').innerHTML='<p>Measured '+d.toFixed(1)+' m, uncertainty about ±'+e.toFixed(1)+' m ('+(e/Math.max(d,.1)*100).toFixed(0)+'%).'+(e>1?' <span class="warn">GPS isn’t precise enough here. Prefer a tape, steps or a standard distance.</span>':'')+'</p><button id="gu" class="p">Use '+d.toFixed(2)+' m</button>';
+  $('#gu').onclick=()=>{stopGps();useD(d)}}};
+$('#paceB').onclick=()=>{stopGps();M.classList.remove('hide');
+ M.innerHTML='<div class="card"><div class="g2"><div><label for="ns">Number of steps</label><input id="ns" type="number" min="1" value="24" inputmode="numeric"></div><div><label for="sl">Step length (m)</label><input id="sl" type="number" step="0.01" value="0.75" inputmode="decimal"></div></div><p style="margin-top:10px">Walk crease to crease at an even pace and count your steps. Check your step length once on a known distance.</p><button id="pu" class="p">Use this distance</button></div>';
+ $('#pu').onclick=()=>useD(+$('#ns').value*+$('#sl').value)};
+addEventListener('pagehide',stopGps);
+$('#goLive').onclick=()=>go('live');$('#goFile').onclick=()=>go('file');$('#back').onclick=home;
+$('#again').onclick=()=>{$('#res').classList.add('hide');marks={};if(mode==='live'&&stream){setSt('Ready. Arm for the next ball.')}else setSt('Scan again or mark new frames.')};
+$('#clear').onclick=()=>{reset();setSt('Everything cleared.')};
+addEventListener('pagehide',()=>reset());
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
+</body>
+</html>
